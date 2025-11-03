@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Jogo da Cobrinha</title>
+  <style>
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #0a0a0a, #1a1a2e, #16213e);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: 'Arial', sans-serif;
+      color: white;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    h1 {
+      margin: 0 0 20px 0;
+      font-size: 2.5em;
+      text-shadow: 0 0 20px #00ff00;
+      animation: glow 2s ease-in-out infinite alternate;
+    }
+    
+    @keyframes glow {
+      from { text-shadow: 0 0 20px #00ff00; }
+      to { text-shadow: 0 0 30px #00ff00, 0 0 40px #00ff00; }
+    }
+    
+    .game-container {
+      position: relative;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+      overflow: hidden;
+    }
+    
+    canvas {
+      background: linear-gradient(45deg, #0d1117, #161b22);
+      display: block;
+      border: 2px solid #00ff00;
+      border-radius: 10px;
+    }
+    
+    .score {
+      position: absolute;
+      top: 10px;
+      left: 15px;
+      font-size: 1.2em;
+      font-weight: bold;
+      color: #00ff00;
+      text-shadow: 0 0 10px #00ff00;
+    }
+    
+    .audio-controls {
+      position: absolute;
+      top: 10px;
+      right: 15px;
+      display: flex;
+      gap: 10px;
+    }
+    
+    .audio-btn {
+      background: rgba(0, 255, 0, 0.2);
+      border: 1px solid #00ff00;
+      color: #00ff00;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.3s;
+    }
+    
+    .audio-btn:hover {
+      background: rgba(0, 255, 0, 0.4);
+    }
+    
+    .audio-btn.active {
+      background: #00ff00;
+      color: black;
+    }
+    
+    .menu-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      border-radius: 10px;
+    }
+    
+    .menu-title {
+      font-size: 3em;
+      margin-bottom: 30px;
+      color: #00ff00;
+      text-shadow: 0 0 30px #00ff00;
+    }
+    
+    .color-selection {
+      margin-bottom: 30px;
+      text-align: center;
+    }
+    
+    .color-selection h3 {
+      margin-bottom: 15px;
+      font-size: 1.3em;
+      color: #fff;
+    }
+    
+    .color-options {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    .color-option {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      background: linear-gradient(45deg, var(--color1), var(--color2));
+    }
+    
+    .color-option:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+    }
+    
+    .color-option.selected {
+      border-color: #fff;
+      box-shadow: 0 0 25px rgba(255, 255, 255, 0.8);
+      transform: scale(1.15);
+    }
+    
+    .play-btn, .restart-btn {
+      padding: 15px 30px;
+      background: linear-gradient(45deg, #00ff00, #00cc00);
+      border: none;
+      border-radius: 20px;
+      color: black;
+      font-weight: bold;
+      font-size: 1.2em;
+      cursor: pointer;
+      transition: all 0.3s;
+      margin: 10px;
+    }
+    
+    .play-btn:hover, .restart-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+    }
+    
+    .controls {
+      margin-top: 20px;
+      text-align: center;
+      color: #aaa;
+    }
+    
+    .restart-btn {
+      display: none;
+    }
+    
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <h1> Jogo do senhor cobroso</h1>
+  <div class="game-container">
+    <canvas id="game" width="600" height="600"></canvas>
+    <div class="score" id="score">Pontuação: 0</div>
+    <div class="audio-controls">
+      <button class="audio-btn active" id="musicBtn" onclick="toggleMusic()">🎵 Música</button>
+      <button class="audio-btn active" id="soundBtn" onclick="toggleSound()">🔊 Som</button>
+    </div>
+    
+    <div class="menu-screen" id="menuScreen">
+      <div class="menu-title"> SNAKE</div>
+      
+      <div class="color-selection">
+        <h3>Escolha a cor da sua cobra:</h3>
+        <div class="color-options">
+          <div class="color-option selected" data-colors='["#00ff00", "#008800", "#004400"]' 
+               style="--color1: #00ff00; --color2: #008800;"></div>
+          <div class="color-option" data-colors='["#ff4444", "#cc0000", "#880000"]' 
+               style="--color1: #ff4444; --color2: #cc0000;"></div>
+          <div class="color-option" data-colors='["#4444ff", "#0000cc", "#000088"]' 
+               style="--color1: #4444ff; --color2: #0000cc;"></div>
+          <div class="color-option" data-colors='["#ff44ff", "#cc00cc", "#880088"]' 
+               style="--color1: #ff44ff; --color2: #cc00cc;"></div>
+          <div class="color-option" data-colors='["#ffff44", "#cccc00", "#888800"]' 
+               style="--color1: #ffff44; --color2: #cccc00;"></div>
+          <div class="color-option" data-colors='["#44ffff", "#00cccc", "#008888"]' 
+               style="--color1: #44ffff; --color2: #00cccc;"></div>
+          <div class="color-option" data-colors='["#ff8844", "#cc4400", "#882200"]' 
+               style="--color1: #ff8844; --color2: #cc4400;"></div>
+          <div class="color-option" data-colors='["#8844ff", "#4400cc", "#220088"]' 
+               style="--color1: #8844ff; --color2: #4400cc;"></div>
+        </div>
+      </div>
+      
+      <button class="play-btn" onclick="startGame()">🎮 JOGAR</button>
+    </div>
+  </div>
+  
+  <div class="controls">
+    Use as setas do teclado ou WASD para controlar a cobra
+  </div>
+  <button class="restart-btn" id="restartBtn" onclick="showMenu()">🔄 Menu Principal</button>
+  
+  <!-- Elementos de áudio ocultos -->
+  <audio id="backgroundMusic" loop>
+    <source src="c:\Users\EPILEC\Downloads\videoplayback-_1_.mp3" type="audio/mp3">
+    <source src="musica/background.ogg" type="audio/ogg">
+    Seu navegador não suporta áudio HTML5.
+  </audio>
+  
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreElement = document.getElementById("score");
+    const restartBtn = document.getElementById("restartBtn");
+    const menuScreen = document.getElementById("menuScreen");
+    const musicBtn = document.getElementById("musicBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const backgroundMusic = document.getElementById("backgroundMusic");
+    
+    const box = 25;
+    const canvasSize = 600;
+    
+    let snake, direction, food, score, gameRunning, game;
+    let selectedColors = ["#00ff00", "#008800", "#004400"]; // Verde padrão
+    
+    // Sistema de áudio
+    let audioContext;
+    let musicEnabled = true;
+    let soundEnabled = true;
+    
+    // Configuração da música de fundo
+    backgroundMusic.volume = 0.3; // Volume baixo para não incomodar
+    
+    // Inicializa o contexto de áudio
+    function initAudio() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+    }
+    
+    // Função para tocar sons de efeito
+    function playSound(frequency, duration, type = 'sine', volume = 0.1) {
+      if (!soundEnabled || !audioContext) return;
+      
+      const oscillator = audioContext.createOscillator();
+      const gainNode = audioContext.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioContext.destination);
+      
+      oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+      oscillator.type = type;
+      
+      gainNode.gain.setValueAtTime(volume, audioContext.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+      
+      oscillator.start(audioContext.currentTime);
+      oscillator.stop(audioContext.currentTime + duration);
+    }
+    
+    // Som de comer
+    function playEatSound() {
+      playSound(800, 0.1, 'square', 0.2);
+      setTimeout(() => playSound(1000, 0.1, 'square', 0.15), 50);
+    }
+    
+    // Som de game over
+    function playGameOverSound() {
+      playSound(300, 0.3, 'sawtooth', 0.3);
+      setTimeout(() => playSound(250, 0.3, 'sawtooth', 0.25), 150);
+      setTimeout(() => playSound(200, 0.5, 'sawtooth', 0.2), 300);
+    }
+    
+    // Som de movimento
+    function playMoveSound() {
+      if (Math.random() < 0.1) { // Som sutil ocasional
+        playSound(150 + Math.random() * 50, 0.05, 'triangle', 0.05);
+      }
+    }
+    
+    // Controle da música de fundo
+    function startBackgroundMusic() {
+      if (!musicEnabled) return;
+      
+      backgroundMusic.currentTime = 0;
+      backgroundMusic.play().catch(error => {
+        console.log("Erro ao reproduzir música:", error);
+        // Fallback para música programática se o arquivo não carregar
+        startProgrammaticMusic();
+      });
+    }
+    
+    function stopBackgroundMusic() {
+      backgroundMusic.pause();
+    }
+    
+    // Música programática como fallback
+    function startProgrammaticMusic() {
+      if (!musicEnabled || !audioContext || !gameRunning) return;
+      
+      const notes = [262, 294, 330, 349, 392, 440, 494, 523]; // Escala de Dó maior
+      let noteIndex = 0;
+      
+      function playNextNote() {
+        if (!musicEnabled || !gameRunning) return;
+        
+        const frequency = notes[noteIndex % notes.length];
+        playSound(frequency, 0.3, 'sine', 0.03);
+        
+        noteIndex++;
+        setTimeout(playNextNote, 800 + Math.random() * 400);
+      }
+      
+      playNextNote();
+    }
+    
+    // Controles de áudio
+    function toggleMusic() {
+      musicEnabled = !musicEnabled;
+      musicBtn.classList.toggle('active');
+      musicBtn.textContent = musicEnabled ? '🎵 Música' : '🎵 Música (Off)';
+      
+      if (musicEnabled && gameRunning) {
+        startBackgroundMusic();
+      } else {
+        stopBackgroundMusic();
+      }
+    }
+    
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      soundBtn.classList.toggle('active');
+      soundBtn.textContent = soundEnabled ? '🔊 Som' : '🔊 Som (Off)';
+    }
+    
+    // Sistema de seleção de cores
+    document.querySelectorAll('.color-option').forEach(option => {
+      option.addEventListener('click', function() {
+        document.querySelectorAll('.color-option').forEach(opt => opt.classList.remove('selected'));
+        this.classList.add('selected');
+        selectedColors = JSON.parse(this.dataset.colors);
+        playSound(600, 0.1, 'sine', 0.1); // Som de seleção
+      });
+    });
+    
+    function showMenu() {
+      menuScreen.classList.remove('hidden');
+      restartBtn.style.display = "none";
+      if (game) clearInterval(game);
+      gameRunning = false;
+      stopBackgroundMusic();
+    }
+    
+    function startGame() {
+      initAudio(); // Inicializa o áudio quando o usuário interage
+      menuScreen.classList.add('hidden');
+      initGame();
+      if (musicEnabled) {
+        startBackgroundMusic();
+      }
+      playSound(440, 0.2, 'triangle', 0.2); // Som de início
+    }
+    
+    function initGame() {
+      snake = [
+        { x: 12 * box, y: 12 * box },
+        { x: 11 * box, y: 12 * box },
+        { x: 10 * box, y: 12 * box }
+      ];
+      direction = "right";
+      food = generateFood();
+      score = 0;
+      gameRunning = true;
+      restartBtn.style.display = "none";
+      updateScore();
+      
+      if (game) clearInterval(game);
+      game = setInterval(drawGame, 120);
+    }
+    
+    function generateFood() {
+      let newFood;
+      do {
+        newFood = {
+          x: Math.floor(Math.random() * (canvasSize / box)) * box,
+          y: Math.floor(Math.random() * (canvasSize / box)) * box,
+        };
+      } while (collision(newFood, snake));
+      return newFood;
+    }
+    
+    function updateScore() {
+      scoreElement.textContent = `Pontuação: ${score}`;
+    }
+    
+    document.addEventListener("keydown", (event) => {
+      if (!gameRunning) return;
+      
+      let newDirection = direction;
+      
+      // Setas
+      if (event.key === "ArrowLeft" && direction !== "right") newDirection = "left";
+      if (event.key === "ArrowUp" && direction !== "down") newDirection = "up";
+      if (event.key === "ArrowRight" && direction !== "left") newDirection = "right";
+      if (event.key === "ArrowDown" && direction !== "up") newDirection = "down";
+      
+      // WASD
+      if ((event.key === "a" || event.key === "A") && direction !== "right") newDirection = "left";
+      if ((event.key === "w" || event.key === "W") && direction !== "down") newDirection = "up";
+      if ((event.key === "d" || event.key === "D") && direction !== "left") newDirection = "right";
+      if ((event.key === "s" || event.key === "S") && direction !== "up") newDirection = "down";
+      
+      if (newDirection !== direction) {
+        direction = newDirection;
+        playMoveSound();
+      }
+    });
+    
+    function drawGame() {
+      if (!gameRunning) return;
+      
+      // Limpa o canvas
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      // Desenha a cobra realística
+      drawRealisticSnake();
+      
+      function drawRealisticSnake() {
+        if (snake.length === 0) return;
+        
+        // Desenha o corpo primeiro (segmentos conectados)
+        if (snake.length > 1) {
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          
+          // Sombra do corpo
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.3)";
+          ctx.lineWidth = box * 0.8;
+          ctx.beginPath();
+          ctx.moveTo(snake[snake.length - 1].x + box/2 + 2, snake[snake.length - 1].y + box/2 + 2);
+          for (let i = snake.length - 2; i >= 0; i--) {
+            ctx.lineTo(snake[i].x + box/2 + 2, snake[i].y + box/2 + 2);
+          }
+          ctx.stroke();
+          
+          // Corpo principal
+          for (let i = snake.length - 1; i > 0; i--) {
+            const segment = snake[i];
+            const intensity = 1 - (i / snake.length) * 0.4;
+            const radius = (box * 0.7) * (0.6 + intensity * 0.4);
+            
+            // Converte hex para RGB
+            const primaryColor = hexToRgb(selectedColors[0]);
+            const secondaryColor = hexToRgb(selectedColors[1]);
+            const darkColor = hexToRgb(selectedColors[2]);
+            
+            // Gradiente radial para cada segmento usando as cores selecionadas
+            const gradient = ctx.createRadialGradient(
+              segment.x + box/2, segment.y + box/2, 0,
+              segment.x + box/2, segment.y + box/2, radius
+            );
+            gradient.addColorStop(0, `rgb(${Math.floor(primaryColor.r * intensity)}, ${Math.floor(primaryColor.g * intensity)}, ${Math.floor(primaryColor.b * intensity)})`);
+            gradient.addColorStop(0.7, `rgb(${Math.floor(secondaryColor.r * intensity)}, ${Math.floor(secondaryColor.g * intensity)}, ${Math.floor(secondaryColor.b * intensity)})`);
+            gradient.addColorStop(1, `rgb(${Math.floor(darkColor.r * intensity)}, ${Math.floor(darkColor.g * intensity)}, ${Math.floor(darkColor.b * intensity)})`);
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(segment.x + box/2, segment.y + box/2, radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Padrão de escamas
+            if (i % 2 === 0) {
+              ctx.fillStyle = `rgba(${secondaryColor.r}, ${secondaryColor.g}, ${secondaryColor.b}, 0.3)`;
+              ctx.beginPath();
+              ctx.arc(segment.x + box/2, segment.y + box/2, radius * 0.6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        
+        // Desenha a cabeça por último
+        const head = snake[0];
+        const headRadius = box * 0.8;
+        const primaryColor = hexToRgb(selectedColors[0]);
+        const secondaryColor = hexToRgb(selectedColors[1]);
+        const darkColor = hexToRgb(selectedColors[2]);
+        
+        // Sombra da cabeça
+        ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+        ctx.beginPath();
+        ctx.ellipse(head.x + box/2 + 2, head.y + box/2 + 2, headRadius * 0.6, headRadius * 0.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Cabeça com forma oval
+        const headGradient = ctx.createRadialGradient(
+          head.x + box/2, head.y + box/2, 0,
+          head.x + box/2, head.y + box/2, headRadius
+        );
+        headGradient.addColorStop(0, `rgb(${primaryColor.r}, ${primaryColor.g}, ${primaryColor.b})`);
+        headGradient.addColorStop(0.5, `rgb(${secondaryColor.r}, ${secondaryColor.g}, ${secondaryColor.b})`);
+        headGradient.addColorStop(1, `rgb(${darkColor.r}, ${darkColor.g}, ${darkColor.b})`);
+        
+        ctx.fillStyle = headGradient;
+        ctx.beginPath();
+        ctx.ellipse(head.x + box/2, head.y + box/2, headRadius * 0.6, headRadius * 0.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Padrão na cabeça
+        ctx.fillStyle = `rgba(${Math.min(255, primaryColor.r + 50)}, ${Math.min(255, primaryColor.g + 50)}, ${Math.min(255, primaryColor.b + 50)}, 0.4)`;
+        ctx.beginPath();
+        ctx.ellipse(head.x + box/2, head.y + box/2, headRadius * 0.3, headRadius * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Determina a direção da cabeça para posicionar os olhos
+        let eyeOffsetX = 0, eyeOffsetY = 0;
+        if (direction === "right") { eyeOffsetX = 6; eyeOffsetY = 0; }
+        else if (direction === "left") { eyeOffsetX = -6; eyeOffsetY = 0; }
+        else if (direction === "up") { eyeOffsetX = 0; eyeOffsetY = -6; }
+        else if (direction === "down") { eyeOffsetX = 0; eyeOffsetY = 6; }
+        
+        // Olhos realísticos
+        const eyeSize = 4;
+        const eyeDistance = 8;
+        
+        // Posições dos olhos baseadas na direção
+        let eye1X, eye1Y, eye2X, eye2Y;
+        if (direction === "right" || direction === "left") {
+          eye1X = head.x + box/2 + eyeOffsetX;
+          eye1Y = head.y + box/2 - eyeDistance/2;
+          eye2X = head.x + box/2 + eyeOffsetX;
+          eye2Y = head.y + box/2 + eyeDistance/2;
+        } else {
+          eye1X = head.x + box/2 - eyeDistance/2;
+          eye1Y = head.y + box/2 + eyeOffsetY;
+          eye2X = head.x + box/2 + eyeDistance/2;
+          eye2Y = head.y + box/2 + eyeOffsetY;
+        }
+        
+        // Desenha os olhos
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(eye1X, eye1Y, eyeSize, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(eye2X, eye2Y, eyeSize, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Pupilas
+        ctx.fillStyle = "black";
+        ctx.beginPath();
+        ctx.arc(eye1X, eye1Y, eyeSize * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(eye2X, eye2Y, eyeSize * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Brilho nos olhos
+        ctx.fillStyle = "white";
+        ctx.beginPath();
+        ctx.arc(eye1X - 1, eye1Y - 1, eyeSize * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(eye2X - 1, eye2Y - 1, eyeSize * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Língua bifurcada (ocasionalmente)
+        if (Math.random() < 0.1) {
+          ctx.strokeStyle = "#ff6666";
+          ctx.lineWidth = 2;
+          ctx.lineCap = "round";
+          
+          const tongueX = head.x + box/2 + eyeOffsetX * 1.5;
+          const tongueY = head.y + box/2 + eyeOffsetY * 1.5;
+          
+          ctx.beginPath();
+          ctx.moveTo(tongueX, tongueY);
+          ctx.lineTo(tongueX + eyeOffsetX * 0.5 - 3, tongueY + eyeOffsetY * 0.5);
+          ctx.moveTo(tongueX, tongueY);
+          ctx.lineTo(tongueX + eyeOffsetX * 0.5 + 3, tongueY + eyeOffsetY * 0.5);
+          ctx.stroke();
+        }
+      }
+      
+      // Desenha a comida como uma maçã
+      ctx.save();
+      ctx.translate(food.x + box/2, food.y + box/2);
+      
+      // Corpo da maçã
+      const foodGradient = ctx.createRadialGradient(0, 0, 0, 0, 0, box/2);
+      foodGradient.addColorStop(0, "#ff4444");
+      foodGradient.addColorStop(1, "#cc0000");
+      
+      ctx.fillStyle = foodGradient;
+      ctx.beginPath();
+      ctx.arc(0, 0, box/2 - 2, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Folha da maçã
+      ctx.fillStyle = "#00aa00";
+      ctx.fillRect(-2, -box/2 + 2, 4, 6);
+      
+      ctx.restore();
+      
+      // Movimento da cobra
+      let snakeX = snake[0].x;
+      let snakeY = snake[0].y;
+      
+      if (direction === "left") snakeX -= box;
+      if (direction === "right") snakeX += box;
+      if (direction === "up") snakeY -= box;
+      if (direction === "down") snakeY += box;
+      
+      // Verifica se comeu a comida
+      if (snakeX === food.x && snakeY === food.y) {
+        score++;
+        updateScore();
+        food = generateFood();
+        playEatSound(); // Som ao comer
+      } else {
+        snake.pop();
+      }
+      
+      const newHead = { x: snakeX, y: snakeY };
+      
+      // Verifica colisões
+      if (
+        snakeX < 0 || snakeY < 0 ||
+        snakeX >= canvasSize || snakeY >= canvasSize ||
+        collision(newHead, snake)
+      ) {
+        gameOver();
+        return;
+      }
+      
+      snake.unshift(newHead);
+    }
+    
+    function hexToRgb(hex) {
+      const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+      return result ? {
+        r: parseInt(result[1], 16),
+        g: parseInt(result[2], 16),
+        b: parseInt(result[3], 16)
+      } : null;
+    }
+    
+    function collision(head, array) {
+      for (let i = 0; i < array.length; i++) {
+        if (head.x === array[i].x && head.y === array[i].y) {
+          return true;
+        }
+      }
+      return false;
+    }
+    
+    function gameOver() {
+      gameRunning = false;
+      clearInterval(game);
+      stopBackgroundMusic(); // Para a música quando o jogo acaba
+      playGameOverSound(); // Som de game over
+      
+      // Efeito de game over
+      ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      ctx.fillStyle = "#ff0000";
+      ctx.font = "bold 48px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("GAME OVER", canvas.width/2, canvas.height/2 - 50);
+      
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "24px Arial";
+      ctx.fillText(`Pontuação Final: ${score}`, canvas.width/2, canvas.height/2 + 20);
+      
+      restartBtn.style.display = "block";
+      restartBtn.textContent = "🔄 Menu Principal";
+    }
+    
+    // Inicia mostrando o menu
+    showMenu();
+  </script>
+</body>
+</html>
